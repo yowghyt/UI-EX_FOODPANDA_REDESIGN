@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+/* Design tokens from the Figma prototype. */
+@theme {
+  --color-brand: #e21b70;
+  --color-brand-dark: #c4135e;
+  --color-brand-soft: #fdf0f5;
+  --color-brand-line: #f4d6e2;
+  --color-ink: #333333;
+  --color-muted: #707070;
+  --color-disabled: #b1b1b1;
+  --color-separator: #cacaca;
+  --color-line: #ebebeb;
+  --color-track: #f1f1f1;
+  --color-page: #f7f7f7;
+  --color-fav-border: #c7cdd1;
+
+  /* Inter for most text, prices and ₱; Open Sans for links and small labels. */
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-alt: var(--font-open-sans), system-ui, sans-serif;
+
+  --shadow-bar: 0 2px 8px 0 rgb(0 0 0 / 0.08);
+  --shadow-bar-up: 0 -2px 10px 0 rgb(0 0 0 / 0.08);
+  --shadow-float: 0 2px 6px 0 rgb(0 0 0 / 0.12);
+  --shadow-map: 0 2px 8px 0 rgb(0 0 0 / 0.16);
+}
+
+html {
+  background: var(--color-page);
+}
+
+body {
+  color: var(--color-ink);
+}
+
+/* Horizontal carousels scroll without a visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

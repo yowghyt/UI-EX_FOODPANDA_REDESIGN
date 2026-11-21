@@ -91,6 +91,7 @@ flowchart LR
 ## Built with
 
 - **Figma**: auto layout, prototyping and interactive flows
+- **Web app ([`web/`](web/))**: Next.js + TypeScript + Tailwind, Postgres, deployed as a Docker container on Google Cloud Run. See [web/README.md](web/README.md) to run it.
 
 ## Disclaimer
 

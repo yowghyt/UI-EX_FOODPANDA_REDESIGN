@@ -27,7 +27,7 @@ export type MenuItem = {
   price: number;
   category: string;
   image: string | null;
-  /** Full meals count in Budget Finder; sides, drinks and desserts only show on the menu. */
+  /** Full meals and drinks count in Budget Finder; sides and desserts only show on the menu. */
   isMeal: boolean;
   popular: boolean;
 };
@@ -47,6 +47,7 @@ export type MealMatch = MenuItem & {
   etaMin: number;
   etaMax: number;
   rating: number;
+  ratingCount: string;
   cuisine: string;
 };
 

@@ -16,8 +16,9 @@ function db(): postgres.Sql {
 export async function findWithinBudget({ budget, includeDeliveryFee }: BudgetQuery): Promise<BudgetResults> {
   const sql = db();
   const fits = sql`
-    m.is_meal
-    and m.price + case when ${includeDeliveryFee}::boolean then r.delivery_fee else 0 end <= ${budget}::int
+    (m.is_meal or m.category = 'Drinks')
+    and m.price + 5 + round(m.price * 0.12)::int
+      + case when ${includeDeliveryFee}::boolean then r.delivery_fee else 0 end <= ${budget}::int
   `;
 
   const [meals, restaurants] = await Promise.all([
@@ -25,7 +26,7 @@ export async function findWithinBudget({ budget, includeDeliveryFee }: BudgetQue
       select m.*,
              coalesce(m.image, r.image) as display_image,
              r.name as restaurant_name, r.brand, r.delivery_fee, r.eta_min, r.eta_max, r.rating,
-             r.cuisines[1] as cuisine
+             r.rating_count, r.cuisines[1] as cuisine
       from menu_items m
       join restaurants r on r.id = m.restaurant_id
       where ${fits}

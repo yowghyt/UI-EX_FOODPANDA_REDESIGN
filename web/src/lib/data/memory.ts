@@ -22,7 +22,9 @@ export async function findWithinBudget({ budget, includeDeliveryFee }: BudgetQue
   const restaurants: RestaurantMatch[] = [];
 
   for (const { menu, ...r } of RESTAURANTS) {
-    const fits = menu.filter((m) => m.isMeal && mealCost(m.price, r.deliveryFee, includeDeliveryFee) <= budget);
+    const fits = menu.filter(
+      (m) => (m.isMeal || m.category === "Drinks") && mealCost(m.price, r.deliveryFee, includeDeliveryFee) <= budget,
+    );
     if (fits.length === 0) continue;
     restaurants.push({ ...r, minPrice: fits[0].price, mealsWithinBudget: fits.length });
     meals.push(
@@ -35,6 +37,7 @@ export async function findWithinBudget({ budget, includeDeliveryFee }: BudgetQue
         etaMin: r.etaMin,
         etaMax: r.etaMax,
         rating: r.rating,
+        ratingCount: r.ratingCount,
         cuisine: r.cuisines[0],
       })),
     );

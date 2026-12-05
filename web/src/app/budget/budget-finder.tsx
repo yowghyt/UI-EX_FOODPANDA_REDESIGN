@@ -2,24 +2,40 @@
 
 import Link from "next/link";
 import { FilterChips, filterMeals, filterRestaurants, sortDescription, useBudgetFilters } from "@/components/budget-filters";
+import { FeeBreakdown } from "@/components/fee-breakdown";
 import { Icon } from "@/components/icon";
 import { MealCard } from "@/components/meal-card";
 import { RestaurantCardLarge } from "@/components/restaurant-cards";
 import { Switch } from "@/components/switch";
-import { formatPeso, parseBudget, QUICK_PICKS } from "@/lib/budget";
-import { setBudget, setIncludeDeliveryFee, useAppState } from "@/lib/store";
+import { BUDGET_PRESETS, formatPeso, parseBudget, QUICK_PICKS } from "@/lib/budget";
+import { computeOrder } from "@/lib/order";
+import { saveBudgetDefault, setBudget, setIncludeDeliveryFee, useAppState } from "@/lib/store";
 import { useBudgetResults } from "@/lib/use-budget-results";
 
 const CAROUSEL_MEALS = 6;
 const PREVIEW_RESTAURANTS = 2;
 
 export function BudgetFinder() {
-  const { budget, includeDeliveryFee } = useAppState();
+  const { budget, defaultBudget, includeDeliveryFee } = useAppState();
   const { results, loading, error } = useBudgetResults(budget, includeDeliveryFee);
   const filters = useBudgetFilters();
 
   const meals = results ? filterMeals(results.meals, filters.sort, filters.active) : [];
   const restaurants = results ? filterRestaurants(results.restaurants, filters.sort, filters.active) : [];
+  const example = meals[0];
+  const exampleTotals = example
+    ? computeOrder({
+        budget,
+        includeDeliveryFee,
+        lines: [{ price: example.price, qty: 1 }],
+        restaurantDeliveryFee: example.deliveryFee,
+        fulfillment: "delivery",
+        speed: "standard",
+        tip: 0,
+        voucherCode: null,
+        isNewCustomer: false,
+      })
+    : null;
 
   return (
     <main className="flex flex-1 flex-col gap-7 px-4 pb-8 pt-5">
@@ -82,12 +98,40 @@ export function BudgetFinder() {
           </div>
         </div>
 
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <p className="font-alt text-[12px] font-semibold text-muted">Budget presets</p>
+            {defaultBudget !== null && (
+              <button type="button" onClick={() => setBudget(defaultBudget)} className="font-alt text-[12px] font-semibold text-brand">
+                Use saved {formatPeso(defaultBudget)}
+              </button>
+            )}
+          </div>
+          <div className="no-scrollbar flex gap-2 overflow-x-auto">
+            {BUDGET_PRESETS.map((preset) => (
+              <button
+                key={preset.name}
+                type="button"
+                onClick={() => setBudget(preset.amount)}
+                className={`shrink-0 rounded-full border px-3 py-2 text-[12px] ${budget === preset.amount ? "border-brand bg-brand-soft font-semibold text-brand" : "border-line bg-white"}`}
+              >
+                {preset.name} · {formatPeso(preset.amount)}
+              </button>
+            ))}
+          </div>
+          {budget !== null && (
+            <button type="button" onClick={saveBudgetDefault} className="self-start font-alt text-[12px] font-semibold text-brand">
+              {defaultBudget === budget ? "Saved as default" : "Save this budget as default"}
+            </button>
+          )}
+        </div>
+
         <div className="h-px w-full bg-brand-line" />
 
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-[14px] font-medium">Include delivery fee</p>
-            <p className="font-alt text-[12px] text-muted">Your budget covers food + delivery</p>
+            <p className="font-alt text-[12px] text-muted">Your budget covers food, service fee, tax + delivery</p>
           </div>
           <Switch checked={includeDeliveryFee} onChange={setIncludeDeliveryFee} label="Include delivery fee" />
         </div>
@@ -101,14 +145,14 @@ export function BudgetFinder() {
         <div className={`flex flex-col gap-7 transition-opacity ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
           <section className="flex flex-col gap-[6px]">
             <h2 className="text-[22px] font-semibold">
-              {results ? `${meals.length} ${meals.length === 1 ? "match" : "matches"} under ` : "Finding meals under "}
+              {results ? `${meals.length} meals · ${restaurants.length} restaurants under ` : "Finding options under "}
               <span className="text-brand">{formatPeso(budget)}</span>
             </h2>
             <p className="font-alt text-[12px] text-muted">
-              {includeDeliveryFee ? "Delivery fee included" : "Food only, delivery fee not included"} ·{" "}
+              {includeDeliveryFee ? "Delivery fee included" : "Food + fees, delivery not included"} ·{" "}
               {sortDescription(filters.sort)}
             </p>
-            <FilterChips {...filters} filters={["freeDelivery", "under30", "rating45"]} className="-mx-4 px-4 pt-[6px]" />
+            <FilterChips {...filters} filters={["freeDelivery", "under30", "rating45", "riceMeals", "burgers", "drinks"]} className="-mx-4 px-4 pt-[6px]" />
           </section>
 
           {results && meals.length === 0 && (
@@ -117,6 +161,31 @@ export function BudgetFinder() {
               {filters.active.size > 0 ? " with these filters" : ""}. Try a higher amount
               {includeDeliveryFee && " or turn off the delivery fee"}.
             </p>
+          )}
+
+          {example && exampleTotals && (
+            <section className="flex flex-col gap-3 rounded-[12px] border border-line bg-white p-3">
+              <div>
+                <h2 className="text-[16px] font-semibold">How your budget is counted</h2>
+                <p className="text-[12px] text-muted">Example: {example.name}. Fees are shown before you order.</p>
+              </div>
+              <FeeBreakdown totals={exampleTotals} fulfillment="delivery" includeDeliveryFee={includeDeliveryFee} budget={budget} />
+            </section>
+          )}
+
+          {meals.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <SectionHeader title="Suggested for your budget" href="/budget/meals" count={Math.min(4, meals.length)} />
+              <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4">
+                {varied(meals.filter((m) => m.popular), 4).length > 0
+                  ? varied(meals.filter((m) => m.popular), 4).map((m) => (
+                      <MealCard key={m.id} meal={m} budget={budget} includeDeliveryFee={includeDeliveryFee} variant="carousel" />
+                    ))
+                  : varied(meals, 4).map((m) => (
+                      <MealCard key={m.id} meal={m} budget={budget} includeDeliveryFee={includeDeliveryFee} variant="carousel" />
+                    ))}
+              </div>
+            </section>
           )}
 
           {meals.length > 0 && (

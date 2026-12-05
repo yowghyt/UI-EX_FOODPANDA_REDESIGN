@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { deliveryLabel, mealCost, parseBudget } from "./budget.ts";
 
 test("mealCost counts delivery only when enabled", () => {
-  assert.equal(mealCost(109, 19, true), 128);
-  assert.equal(mealCost(109, 19, false), 109);
+  assert.equal(mealCost(109, 19, true), 146);
+  assert.equal(mealCost(109, 19, false), 127);
 });
 
 test("parseBudget accepts typed amounts and rejects junk", () => {

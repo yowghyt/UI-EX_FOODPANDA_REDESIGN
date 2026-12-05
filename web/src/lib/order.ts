@@ -1,5 +1,6 @@
 // The order math used by every screen: menu tags, cart, checkout, vouchers and
 // the delivery recap all call computeOrder so their numbers always agree.
+import { SERVICE_FEE, taxFor } from "./budget.ts";
 import { checkVoucher, findVoucher, type Voucher } from "./vouchers.ts";
 
 export const PRIORITY_FEE = 20;
@@ -26,6 +27,8 @@ export type OrderTotals = {
   subtotal: number;
   deliveryFee: number;
   priorityFee: number;
+  serviceFee: number;
+  tax: number;
   tip: number;
   /** The applied voucher, or null when none is set or it doesn't apply. */
   voucher: { code: string; amount: number } | null;
@@ -66,7 +69,9 @@ export function computeOrder(input: OrderInput): OrderTotals {
   }
 
   const deliveryCost = deliveryFee + priorityFee - deliveryDiscount;
-  const foodCost = subtotal + tip - orderDiscount;
+  const serviceFee = empty ? 0 : SERVICE_FEE;
+  const tax = empty ? 0 : taxFor(Math.max(0, subtotal - orderDiscount));
+  const foodCost = subtotal + serviceFee + tax + tip - orderDiscount;
   const total = foodCost + deliveryCost;
   const budgetTotal = foodCost + (input.includeDeliveryFee ? deliveryCost : 0);
 
@@ -75,6 +80,8 @@ export function computeOrder(input: OrderInput): OrderTotals {
     subtotal,
     deliveryFee,
     priorityFee,
+    serviceFee,
+    tax,
     tip,
     voucher,
     total,

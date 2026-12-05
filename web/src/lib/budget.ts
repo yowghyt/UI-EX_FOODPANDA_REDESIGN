@@ -3,10 +3,24 @@
 
 export const QUICK_PICKS = [100, 150, 250, 350, 500] as const;
 export const MAX_BUDGET = 100_000;
+export const SERVICE_FEE = 5;
+export const TAX_RATE = 0.12;
 
-/** What a single meal costs against the budget, counting delivery if enabled. */
+export const BUDGET_PRESETS = [
+  { name: "Student", amount: 150 },
+  { name: "Sharing", amount: 500 },
+  { name: "Party", amount: 1_000 },
+  { name: "Lunch", amount: 250 },
+  { name: "Dinner", amount: 350 },
+] as const;
+
+export function taxFor(subtotal: number): number {
+  return Math.round(subtotal * TAX_RATE);
+}
+
+/** What a single meal costs against the budget, including transparent fees. */
 export function mealCost(price: number, deliveryFee: number, includeDeliveryFee: boolean): number {
-  return price + (includeDeliveryFee ? deliveryFee : 0);
+  return price + SERVICE_FEE + taxFor(price) + (includeDeliveryFee ? deliveryFee : 0);
 }
 
 /** Parses a user-typed amount; returns null for empty or invalid input. */

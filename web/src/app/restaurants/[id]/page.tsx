@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FloatingBackButton } from "@/components/back-button";
@@ -28,7 +29,10 @@ async function Menu({ params }: Pick<PageProps<"/restaurants/[id]">, "params">) 
       <div className="relative h-[150px] w-full overflow-hidden">
         <Image src={restaurant.image} alt="" fill priority sizes="(max-width: 448px) 100vw, 448px" className="object-cover" />
         <FloatingBackButton fallback="/budget" />
-        <span className="absolute right-4 top-4 grid size-9 place-items-center rounded-full bg-white shadow-float" aria-hidden>
+        <Link href="/" className="absolute right-4 top-4 rounded-full bg-white px-3 py-2 text-[12px] font-semibold text-brand shadow-float">
+          Home
+        </Link>
+        <span className="absolute right-4 top-[58px] grid size-9 place-items-center rounded-full bg-white shadow-float" aria-hidden>
           <Icon name="heart-dark" size={20} />
         </span>
       </div>

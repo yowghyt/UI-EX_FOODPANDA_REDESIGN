@@ -7,7 +7,7 @@ import type { MealMatch, RestaurantMatch } from "@/lib/types";
 import { Icon } from "./icon";
 
 export type SortKey = "price" | "rating" | "fastest";
-export type FilterKey = "freeDelivery" | "under30" | "rating45" | "fastFood";
+export type FilterKey = "freeDelivery" | "under30" | "rating45" | "fastFood" | "riceMeals" | "burgers" | "drinks";
 
 const SORT_LABELS: Record<SortKey, string> = {
   price: "Lowest price",
@@ -20,6 +20,9 @@ const FILTER_LABELS: Record<FilterKey, string> = {
   under30: "Under 30 min",
   rating45: "Rating 4.5+",
   fastFood: "Fast food",
+  riceMeals: "Rice meals",
+  burgers: "Burgers",
+  drinks: "Drinks",
 };
 
 export function useBudgetFilters() {
@@ -32,16 +35,21 @@ export function useBudgetFilters() {
       else next.add(key);
       return next;
     });
-  return { sort, setSort, active, toggle };
+  const clear = () => setActive(new Set());
+  return { sort, setSort, active, toggle, clear };
 }
 
-type Filterable = Pick<MealMatch, "deliveryFee" | "etaMax" | "rating"> & { cuisine: string };
+type Filterable = Pick<MealMatch, "deliveryFee" | "etaMax" | "rating"> & { cuisine: string; category?: string };
 
 function passes(x: Filterable, active: Set<FilterKey>) {
+  const text = `${x.category ?? ""} ${x.cuisine}`.toLowerCase();
   if (active.has("freeDelivery") && x.deliveryFee !== 0) return false;
   if (active.has("under30") && x.etaMax > 30) return false;
   if (active.has("rating45") && x.rating < 4.5) return false;
   if (active.has("fastFood") && x.cuisine !== "Fast Food") return false;
+  if (active.has("riceMeals") && !/(rice|silog|noodle)/.test(text)) return false;
+  if (active.has("burgers") && !/burger/.test(text)) return false;
+  if (active.has("drinks") && !/drink|tea|beverage/.test(text)) return false;
   return true;
 }
 
@@ -69,6 +77,7 @@ export function FilterChips({
   setSort,
   active,
   toggle,
+  clear,
   filters,
   budget,
   className = "",
@@ -79,7 +88,8 @@ export function FilterChips({
 }) {
   const chip = "flex shrink-0 items-center rounded-full border py-2 text-[13px] font-medium";
   return (
-    <div className={`no-scrollbar flex gap-2 overflow-x-auto ${className}`}>
+    <>
+      <div className={`no-scrollbar flex gap-2 overflow-x-auto ${className}`}>
       {budget !== undefined && (
         <Link
           href="/budget"
@@ -119,6 +129,17 @@ export function FilterChips({
           </button>
         );
       })}
+      {active.size > 0 && (
+        <button type="button" onClick={clear} className="shrink-0 px-1 text-[12px] font-semibold text-brand">
+          Clear filters
+        </button>
+      )}
     </div>
+    {active.size > 0 && (
+      <p className="flex items-center gap-1 px-1 pt-2 text-[12px] text-muted">
+        <span className="font-semibold text-ink">Applied:</span> {[...active].map((key) => FILTER_LABELS[key]).join(" · ")}
+      </p>
+    )}
+    </>
   );
 }

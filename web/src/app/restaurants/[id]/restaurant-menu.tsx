@@ -3,10 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { BudgetBar } from "@/components/budget-bar";
 import { Icon } from "@/components/icon";
+import { OverBudgetPrompt } from "@/components/over-budget-prompt";
 import { LeftTag, PesoBadge } from "@/components/primitives";
 import { formatPeso } from "@/lib/budget";
-import { confirmAddToCart, leftAfterAddingFrom, useAppState } from "@/lib/store";
+import { computeOrder } from "@/lib/order";
+import { changeQty, confirmAddToCart, leftAfterAddingFrom, setBudget, useAppState } from "@/lib/store";
 import type { MenuItem, RestaurantWithMenu } from "@/lib/types";
 
 type Entry = { item: MenuItem; left: number | null; qty: number };
@@ -21,6 +24,7 @@ export function RestaurantMenu({ restaurant }: { restaurant: RestaurantWithMenu 
   const [tab, setTab] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
+  const [pending, setPending] = useState<{ item: MenuItem; over: number } | null>(null);
 
   const ownCart = state.cart.restaurant?.id === restaurant.id ? state.cart.items : [];
   const qtyOf = (id: string) => ownCart.find((i) => i.id === id)?.qty ?? 0;
@@ -34,27 +38,61 @@ export function RestaurantMenu({ restaurant }: { restaurant: RestaurantWithMenu 
   const categories = [...new Set(restaurant.menu.map((m) => m.category))];
   const tabs = [budget !== null ? WITHIN : ALL, POPULAR, ...categories];
   const activeTab = tab && tabs.includes(tab) ? tab : tabs[0];
-  const remaining = leftFor(0);
+  const restaurantTotals = computeOrder({
+    budget,
+    includeDeliveryFee,
+    lines: ownCart,
+    restaurantDeliveryFee: restaurant.deliveryFee,
+    fulfillment: state.fulfillment,
+    speed: state.speed,
+    tip: state.tip,
+    voucherCode: state.voucherCode,
+    isNewCustomer: false,
+  });
+  const remaining = restaurantTotals.left;
 
   function add(item: MenuItem) {
+    const left = leftFor(item.price);
+    if (left !== null && left < 0) {
+      setPending({ item, over: Math.abs(left) });
+      return;
+    }
     confirmAddToCart(restaurant, item);
+  }
+
+  function raiseBudget() {
+    if (!pending || budget === null) return;
+    setBudget(budget + pending.over);
+    confirmAddToCart(restaurant, pending.item);
+    setPending(null);
+  }
+
+  function swapItem() {
+    if (!pending) return;
+    const last = ownCart[ownCart.length - 1];
+    if (last) changeQty(last.id, -1);
+    confirmAddToCart(restaurant, pending.item);
+    setPending(null);
   }
 
   return (
     <main className="flex flex-1 flex-col">
       <div className="px-4 pb-3">
         {budget !== null ? (
-          <div className="flex items-center gap-[10px] rounded-[12px] bg-brand-soft px-3 py-[10px]">
-            <PesoBadge size={28} />
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-semibold">Budget mode is on</p>
-              <p className="truncate text-[11px] text-muted">
-                {formatPeso(budget)} per order · {includeDeliveryFee ? "delivery fee included" : "food only"}
-              </p>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-[10px] rounded-[12px] bg-brand-soft px-3 py-[10px]">
+              <PesoBadge size={28} />
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-semibold">Budget mode is on</p>
+                <p className="truncate text-[11px] text-muted">
+                  {formatPeso(budget)} per order · {includeDeliveryFee ? "delivery fee included" : "food + fees"}
+                </p>
+              </div>
+              <Link href="/budget" className="font-alt text-[12px] font-semibold text-brand">
+                Change
+              </Link>
             </div>
-            <Link href="/budget" className="font-alt text-[12px] font-semibold text-brand">
-              Change
-            </Link>
+            <BudgetBar budget={budget} totals={restaurantTotals} />
           </div>
         ) : (
           <Link href="/budget" className="flex items-center gap-[10px] rounded-[12px] bg-brand-soft px-3 py-[10px]">
@@ -131,6 +169,14 @@ export function RestaurantMenu({ restaurant }: { restaurant: RestaurantWithMenu 
           )}
           onAdd={add}
           empty="No items here."
+        />
+      )}
+      {pending && (
+        <OverBudgetPrompt
+          over={pending.over}
+          onRaise={raiseBudget}
+          onSwap={swapItem}
+          onCancel={() => setPending(null)}
         />
       )}
     </main>

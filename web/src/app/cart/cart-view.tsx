@@ -1,14 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { BudgetBar } from "@/components/budget-bar";
+import { FeeBreakdown } from "@/components/fee-breakdown";
 import { Icon } from "@/components/icon";
-import { Divider, MeterBar, PesoBadge, Section, SummaryRow } from "@/components/primitives";
+import { OverBudgetPrompt } from "@/components/over-budget-prompt";
+import { PesoBadge, Section } from "@/components/primitives";
 import { itemsThatFit, SuggestionCard } from "@/components/suggestions";
 import { TopBar } from "@/components/top-bar";
 import { bestVoucher } from "@/lib/best-voucher";
 import { etaLabel, formatPeso } from "@/lib/budget";
 import { leftAfterAdding } from "@/lib/order";
-import { changeQty, setFulfillment, useHydrated, useOrder } from "@/lib/store";
+import { changeQty, setBudget, setFulfillment, useHydrated, useOrder } from "@/lib/store";
 import { useRestaurant } from "@/lib/use-restaurant";
 
 export function CartView() {
@@ -16,6 +20,7 @@ export function CartView() {
   const { cart, budget, fulfillment, includeDeliveryFee } = state;
   const restaurant = useRestaurant(cart.restaurant?.id);
   const hydrated = useHydrated();
+  const [pending, setPending] = useState<{ itemId: string; over: number } | null>(null);
 
   if (!hydrated) return <div className="flex-1 animate-pulse bg-page" aria-label="Loading cart" />;
   if (!cart.restaurant || cart.items.length === 0) {
@@ -38,6 +43,30 @@ export function CartView() {
   const suggestions = itemsThatFit(restaurant, state, input, 6);
   const voucherTip = state.voucherCode ? null : bestVoucher(input);
   const pickupSaving = includeDeliveryFee && r.deliveryFee > 0;
+
+  function addOne(item: (typeof cart.items)[number]) {
+    const left = leftAfterAdding(input, item.price);
+    if (left !== null && left < 0) {
+      setPending({ itemId: item.id, over: Math.abs(left) });
+      return;
+    }
+    changeQty(item.id, 1);
+  }
+
+  function raiseBudget() {
+    if (!pending || budget === null) return;
+    setBudget(budget + pending.over);
+    changeQty(pending.itemId, 1);
+    setPending(null);
+  }
+
+  function swapItem() {
+    if (!pending) return;
+    const replacement = cart.items.find((item) => item.id !== pending.itemId) ?? cart.items[0];
+    if (replacement) changeQty(replacement.id, -1);
+    changeQty(pending.itemId, 1);
+    setPending(null);
+  }
 
   return (
     <div className="flex flex-1 flex-col gap-2 bg-page">
@@ -63,26 +92,11 @@ export function CartView() {
 
       <Section className="gap-3">
         {budget !== null && totals.left !== null ? (
-          <div className="flex flex-col gap-2 rounded-[12px] bg-brand-soft px-3 pb-[14px] pt-3">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-[14px] font-semibold">
-                <PesoBadge size={24} />
-                {formatPeso(budget)} budget
-              </span>
-              <Link href="/budget" className="font-alt text-[12px] font-semibold text-brand">
-                Change
-              </Link>
-            </div>
-            <MeterBar used={totals.budgetTotal} budget={budget} height={8} track="bg-brand-line" />
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="text-muted">
-                {formatPeso(totals.budgetTotal)} used
-                {includeDeliveryFee && totals.deliveryFee > 0 ? ` (incl. ${formatPeso(totals.deliveryFee)} delivery)` : ""}
-              </span>
-              <span className={`font-semibold ${totals.left < 0 ? "text-ink" : "text-brand"}`}>
-                {formatPeso(totals.left)} {totals.left < 0 ? "over" : "left"}
-              </span>
-            </div>
+          <div className="flex flex-col gap-2">
+            <BudgetBar budget={budget} totals={totals} />
+            <Link href="/budget" className="self-end font-alt text-[12px] font-semibold text-brand">
+              Change budget
+            </Link>
           </div>
         ) : (
           <Link href="/budget" className="flex items-center gap-2 rounded-[12px] bg-brand-soft p-3 text-[14px] font-semibold">
@@ -131,7 +145,7 @@ export function CartView() {
                 )}
               </button>
               <span className="min-w-3 text-center text-[14px] font-semibold">{item.qty}</span>
-              <button type="button" onClick={() => changeQty(item.id, 1)} aria-label={`One more ${item.name}`}>
+              <button type="button" onClick={() => addOne(item)} aria-label={`One more ${item.name}`}>
                 <Icon name="plus" size={14} />
               </button>
             </div>
@@ -163,23 +177,10 @@ export function CartView() {
         </Section>
       )}
 
-      <Section className="gap-2" >
+      <Section className="gap-2">
         <div id="summary" className="flex flex-col gap-2">
-          <SummaryRow label="Subtotal" value={formatPeso(totals.subtotal)} />
-          {fulfillment === "delivery" ? (
-            <SummaryRow
-              label={state.speed === "priority" ? "Priority delivery" : "Standard delivery"}
-              value={formatPeso(totals.deliveryFee + totals.priorityFee)}
-            />
-          ) : (
-            <SummaryRow label="Pick-up" value="Free" />
-          )}
-          {totals.tip > 0 && <SummaryRow label="Rider tip" value={formatPeso(totals.tip)} />}
-          {totals.voucher && (
-            <SummaryRow tone="brand" label={`Voucher (${totals.voucher.code})`} value={`−${formatPeso(totals.voucher.amount)}`} />
-          )}
-          <Divider />
-          <SummaryRow tone="total" label="Total (incl. fees and tax)" value={formatPeso(totals.total)} />
+          <h2 className="text-[16px] font-semibold">Fee breakdown</h2>
+          <FeeBreakdown totals={totals} fulfillment={fulfillment} includeDeliveryFee={includeDeliveryFee} budget={budget} />
         </div>
       </Section>
 
@@ -200,6 +201,14 @@ export function CartView() {
           Review payment and address
         </Link>
       </div>
+      {pending && (
+        <OverBudgetPrompt
+          over={pending.over}
+          onRaise={raiseBudget}
+          onSwap={swapItem}
+          onCancel={() => setPending(null)}
+        />
+      )}
     </div>
   );
 }

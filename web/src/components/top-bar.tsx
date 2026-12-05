@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Icon } from "./icon";
 
 /** Screen header: back (or close) link, title and optional subtitle, with room for a trailing slot and a second row. */
@@ -21,12 +24,19 @@ export function TopBar({
   children?: React.ReactNode;
   shadow?: boolean;
 }) {
+  const router = useRouter();
+
   return (
     <header className={`sticky top-0 z-20 w-full bg-white ${shadow ? "shadow-bar" : ""}`}>
       <div className="flex items-center gap-3 px-4 pb-3 pt-4">
-        <Link href={backHref} aria-label={backIcon === "close" ? "Close" : "Back"} className="-m-1 p-1">
+        <button
+          type="button"
+          aria-label={backIcon === "close" ? "Close" : "Back"}
+          onClick={() => (window.history.length > 1 ? router.back() : router.push(backHref))}
+          className="-m-1 p-1"
+        >
           <Icon name={backIcon} size={24} />
-        </Link>
+        </button>
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-semibold" style={{ fontSize: titleSize }}>
             {title}
@@ -34,6 +44,9 @@ export function TopBar({
           {subtitle && <p className="truncate text-[12px] text-muted">{subtitle}</p>}
         </div>
         {trailing}
+        <Link href="/" className="shrink-0 text-[12px] font-semibold text-brand">
+          Home
+        </Link>
       </div>
       {children}
     </header>

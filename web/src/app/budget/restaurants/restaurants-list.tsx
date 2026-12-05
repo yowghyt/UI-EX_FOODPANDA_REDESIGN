@@ -24,7 +24,12 @@ export function RestaurantsList() {
         }
       >
         {budget !== null && (
-          <FilterChips {...filters} budget={budget} filters={["freeDelivery", "rating45", "fastFood"]} className="px-4 pb-3" />
+          <FilterChips
+            {...filters}
+            budget={budget}
+            filters={["freeDelivery", "under30", "rating45", "fastFood", "riceMeals", "burgers", "drinks"]}
+            className="px-4 pb-3"
+          />
         )}
       </TopBar>
 

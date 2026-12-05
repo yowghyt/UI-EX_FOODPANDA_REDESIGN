@@ -3,8 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { FeeBreakdown } from "@/components/fee-breakdown";
 import { Icon } from "@/components/icon";
-import { Divider, MeterBar, PesoBadge, Section, SummaryRow } from "@/components/primitives";
+import { MeterBar, PesoBadge, Section } from "@/components/primitives";
 import { itemsThatFit, SuggestionCard } from "@/components/suggestions";
 import { TopBar } from "@/components/top-bar";
 import { etaLabel, formatPeso } from "@/lib/budget";
@@ -218,21 +219,8 @@ export function CheckoutView() {
       )}
 
       <Section className="gap-2">
-        <SummaryRow label="Subtotal" value={formatPeso(totals.subtotal)} />
-        {pickup ? (
-          <SummaryRow label="Pick-up" value="Free" />
-        ) : (
-          <SummaryRow
-            label={speed === "priority" ? "Priority delivery" : "Standard delivery"}
-            value={formatPeso(totals.deliveryFee + totals.priorityFee)}
-          />
-        )}
-        {totals.tip > 0 && <SummaryRow label="Rider tip" value={formatPeso(totals.tip)} />}
-        {totals.voucher && (
-          <SummaryRow tone="brand" label={`Voucher (${totals.voucher.code})`} value={`−${formatPeso(totals.voucher.amount)}`} />
-        )}
-        <Divider />
-        <SummaryRow tone="total" label="Total (incl. VAT)" value={formatPeso(totals.total)} />
+        <h2 className="text-[16px] font-semibold">Fee breakdown</h2>
+        <FeeBreakdown totals={totals} fulfillment={fulfillment} includeDeliveryFee={state.includeDeliveryFee} budget={budget} />
       </Section>
 
       <div className="sticky bottom-0 z-20 mt-auto flex flex-col gap-[10px] bg-white px-4 pb-5 pt-[14px] shadow-bar-up">

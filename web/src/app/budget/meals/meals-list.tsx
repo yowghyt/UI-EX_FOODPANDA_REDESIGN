@@ -27,12 +27,17 @@ export function MealsList() {
         title="Meals within budget"
         subtitle={
           budget !== null && results
-            ? `${meals.length} meals under ${formatPeso(budget)} · ${includeDeliveryFee ? "delivery fee included" : "food only"}`
+            ? `${meals.length} meals under ${formatPeso(budget)} · ${includeDeliveryFee ? "delivery fee included" : "food + fees"}`
             : undefined
         }
       >
         {budget !== null && (
-          <FilterChips {...filters} budget={budget} filters={["freeDelivery", "under30", "rating45"]} className="px-4 pb-3" />
+          <FilterChips
+            {...filters}
+            budget={budget}
+            filters={["freeDelivery", "under30", "rating45", "riceMeals", "burgers", "drinks"]}
+            className="px-4 pb-3"
+          />
         )}
       </TopBar>
 

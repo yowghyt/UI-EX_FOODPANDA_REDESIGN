@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
+import { OverBudgetPrompt } from "@/components/over-budget-prompt";
 import { formatPeso, mealCost } from "@/lib/budget";
-import { confirmAddToCart } from "@/lib/store";
+import { changeQty, confirmAddToCart, leftAfterAddingFrom, setBudget, useAppState } from "@/lib/store";
 import type { MealMatch } from "@/lib/types";
 import { Icon } from "./icon";
 import { LeftTag } from "./primitives";
-import { DeliveryLine } from "./restaurant-meta";
+import { DeliveryLine, Rating } from "./restaurant-meta";
 
 /**
  * A meal that fits the budget. "carousel" is the 144px card on Budget Finder;
@@ -25,17 +27,38 @@ export function MealCard({
   variant: "carousel" | "grid";
 }) {
   const grid = variant === "grid";
-  const left = budget - mealCost(m.price, m.deliveryFee, includeDeliveryFee);
+  const state = useAppState();
+  const [pending, setPending] = useState<number | null>(null);
+  const restaurant = { id: m.restaurantId, name: m.restaurantName, deliveryFee: m.deliveryFee, etaMin: m.etaMin, etaMax: m.etaMax };
+  const currentLeft = leftAfterAddingFrom(state, restaurant, m.price);
+  const left = currentLeft ?? budget - mealCost(m.price, m.deliveryFee, includeDeliveryFee);
+  const cannotFit = currentLeft !== null && currentLeft < 0;
 
   function add() {
-    confirmAddToCart(
-      { id: m.restaurantId, name: m.restaurantName, deliveryFee: m.deliveryFee, etaMin: m.etaMin, etaMax: m.etaMax },
-      m,
-    );
+    const remaining = leftAfterAddingFrom(state, restaurant, m.price);
+    if (remaining !== null && remaining < 0) {
+      setPending(Math.abs(remaining));
+      return;
+    }
+    confirmAddToCart(restaurant, m);
+  }
+
+  function raiseBudget() {
+    if (pending === null || state.budget === null) return;
+    setBudget(state.budget + pending);
+    confirmAddToCart(restaurant, m);
+    setPending(null);
+  }
+
+  function swapItem() {
+    const last = state.cart.items[state.cart.items.length - 1];
+    if (last) changeQty(last.id, -1);
+    confirmAddToCart(restaurant, m);
+    setPending(null);
   }
 
   return (
-    <div className={`relative flex flex-col gap-2 ${grid ? "w-full" : "w-36 shrink-0"}`}>
+    <div className={`relative flex flex-col gap-2 ${grid ? "w-full" : "w-36 shrink-0"} ${cannotFit ? "opacity-50" : ""}`}>
       <Link href={`/restaurants/${m.restaurantId}`} className="flex flex-col gap-2">
         <div className="relative h-28 w-full overflow-hidden rounded-[12px]">
           <Image src={m.displayImage} alt="" fill sizes={grid ? "(max-width: 448px) 50vw, 210px" : "144px"} className="object-cover" />
@@ -48,6 +71,7 @@ export function MealCard({
         <div className="flex flex-col gap-[2px]">
           <p className={`truncate font-bold ${grid ? "text-[13px]" : "text-[12px]"}`}>{m.name}</p>
           <p className="truncate font-alt text-[11px] text-muted">{m.brand}</p>
+          <Rating rating={m.rating} count={m.ratingCount} countSize={11} />
           <div className="flex items-center gap-[6px] pt-1">
             <span className="text-[14px] font-semibold">{formatPeso(m.price)}</span>
             <LeftTag left={left} />
@@ -68,6 +92,14 @@ export function MealCard({
         >
           <Icon name="plus" size={14} />
         </button>
+      )}
+      {pending !== null && (
+        <OverBudgetPrompt
+          over={pending}
+          onRaise={raiseBudget}
+          onSwap={swapItem}
+          onCancel={() => setPending(null)}
+        />
       )}
     </div>
   );

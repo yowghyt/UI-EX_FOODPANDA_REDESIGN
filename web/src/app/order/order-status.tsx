@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { FeeBreakdown } from "@/components/fee-breakdown";
 import { Icon } from "@/components/icon";
-import { Divider, PesoBadge, SummaryRow } from "@/components/primitives";
+import { PesoBadge, SummaryRow } from "@/components/primitives";
 import { formatPeso } from "@/lib/budget";
 import { useAppState, useHydrated, type PlacedOrder } from "@/lib/store";
 
@@ -166,23 +167,7 @@ export function OrderStatus() {
           {order.items.map((i) => (
             <SummaryRow key={i.id} label={`${i.qty}× ${i.name}`} value={formatPeso(i.price * i.qty)} />
           ))}
-          {pickup ? (
-            <SummaryRow label="Pick-up" value="Free" />
-          ) : (
-            <SummaryRow
-              label={order.speed === "priority" ? "Priority delivery" : "Standard delivery"}
-              value={formatPeso(totals.deliveryFee + totals.priorityFee)}
-            />
-          )}
-          {totals.tip > 0 && <SummaryRow label="Rider tip" value={formatPeso(totals.tip)} />}
-          {totals.voucher && (
-            <SummaryRow tone="brand" label={`Voucher (${totals.voucher.code})`} value={`−${formatPeso(totals.voucher.amount)}`} />
-          )}
-          <Divider />
-          <div className="flex items-center justify-between text-[13px] font-semibold">
-            <span>Total · Cash on {pickup ? "pick-up" : "delivery"}</span>
-            <span>{formatPeso(totals.total)}</span>
-          </div>
+          <FeeBreakdown totals={totals} fulfillment={order.fulfillment} includeDeliveryFee={order.budget !== null} budget={order.budget} />
         </section>
       </main>
     </div>

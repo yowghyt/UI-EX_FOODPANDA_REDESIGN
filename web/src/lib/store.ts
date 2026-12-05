@@ -22,6 +22,7 @@ export type PlacedOrder = {
 
 export type AppState = {
   budget: number | null;
+  defaultBudget: number | null;
   includeDeliveryFee: boolean;
   cart: { restaurant: CartRestaurant | null; items: CartItem[] };
   fulfillment: Fulfillment;
@@ -38,6 +39,7 @@ const STORAGE_KEY = "budget-finder:v2";
 
 const INITIAL: AppState = {
   budget: null,
+  defaultBudget: null,
   includeDeliveryFee: true,
   cart: { restaurant: null, items: [] },
   fulfillment: "delivery",
@@ -138,6 +140,10 @@ export function leftAfterAddingFrom(s: AppState, restaurant: Pick<CartRestaurant
 
 export function setBudget(budget: number | null) {
   setState((s) => ({ ...s, budget }));
+}
+
+export function saveBudgetDefault() {
+  setState((s) => ({ ...s, defaultBudget: s.budget }));
 }
 
 export function setIncludeDeliveryFee(includeDeliveryFee: boolean) {
